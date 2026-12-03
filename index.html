@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElevaC1 — Tự học tiếng Anh B2 → C1 trong 15 phút mỗi ngày</title>
+  <meta name="description" content="Trang web cá nhân tự học tiếng Anh trình độ B2 lên C1 mỗi ngày trong 10–15 phút với Bento Grid, 6 trò chơi tương tác, Web Speech API và Sổ tay cá nhân." />
+
+  <!-- Google Fonts: Plus Jakarta Sans (Modern UI) + Merriweather (Editorial English) + JetBrains Mono (IPA & Timers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Subtle celebration confetti layer -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Top Navigation & Status Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHomeBtn" role="button" tabindex="0" aria-label="Về trang chủ ElevaC1">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3L2 9l10 6 10-6-10-6z" />
+            <path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Eleva<strong>C1</strong></span>
+          <span class="brand-tag">B2 → C1 · 15p/ngày</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button class="nav-pill active" data-view="dashboard" id="navDashboardBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Học hôm nay</span>
+        </button>
+        <button class="nav-pill" data-view="games" id="navGamesBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>
+          <span>6 Trò chơi</span>
+        </button>
+        <button class="nav-pill" data-view="vault" id="navVaultBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Sổ tay đã lưu</span>
+          <span class="nav-badge" id="navVaultCount">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <!-- Quick AI Daily Generator Button -->
+        <button class="btn btn-ai btn-xs" id="openAiModalBtn" title="Tạo bộ bài học mới vô hạn bằng Gemini AI">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9L12 3z"/><path d="M19 3v3"/><path d="M20.5 4.5h-3"/></svg>
+          <span class="ai-btn-label">Tạo bài AI</span>
+        </button>
+
+        <!-- Accent Switcher: US / UK -->
+        <div class="accent-switcher" role="group" aria-label="Chọn giọng đọc tiếng Anh">
+          <button class="accent-btn active" data-accent="en-US" id="accentUsBtn" title="Giọng Anh-Mỹ (US)">US</button>
+          <button class="accent-btn" data-accent="en-GB" id="accentUkBtn" title="Giọng Anh-Anh (UK)">UK</button>
+        </div>
+
+        <!-- Sound FX Toggle -->
+        <button class="icon-btn" id="soundToggleBtn" title="Bật/tắt hiệu ứng âm thanh" aria-label="Bật tắt hiệu ứng âm thanh">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <!-- Theme Toggle (Light / Eye-Comfort Dark) -->
+        <button class="icon-btn" id="themeToggleBtn" title="Chuyển chế độ Sáng / Dịu mắt buổi tối" aria-label="Đổi giao diện sáng tối">
+          <svg id="themeMoonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="themeSunIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- =================================================================== -->
+    <!-- VIEW 1: DASHBOARD (BENTO GRID)                                      -->
+    <!-- =================================================================== -->
+    <section id="view-dashboard" class="view-section active" aria-label="Bảng điều khiển học tập hôm nay">
+      <!-- Top Bento Hero Grid -->
+      <div class="bento-hero-grid">
+        <!-- Card 1: Greeting, Day Theme & Quote -->
+        <article class="bento-card hero-greeting-card">
+          <div class="hero-top-row">
+            <div>
+              <p class="date-label" id="todayDateLabel">Hôm nay</p>
+              <h1 class="greeting-title" id="greetingTitle">Chào buổi tối!</h1>
+            </div>
+            <div class="day-switcher-wrap">
+              <span class="day-chip" id="currentDayBadge">Ngày 1 / 30</span>
+              <button class="btn btn-srs btn-sm" id="toggleSrsMixBtn" title="Tự động trộn từ đến hạn ôn SRS, từ chưa thuộc và Sổ tay cá nhân thành bộ bài mới hôm nay">
+                <span>🧠 Trộn ôn SRS</span>
+                <span class="srs-due-dot hidden" id="srsDueBadge">0</span>
+              </button>
+              <button class="btn btn-soft btn-sm" id="changeDayBtn" title="Chọn trong 30 ngày sẵn có hoặc các bài AI đã tạo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Kho 30+ ngày</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="theme-banner">
+            <div class="theme-banner-row">
+              <div>
+                <span class="theme-label" id="themeBannerLabel">Chủ đề hôm nay</span>
+                <h2 class="theme-title" id="dayThemeTitle">Hiệu suất & Công việc hiện đại</h2>
+                <span class="theme-sub" id="dayThemeSub">Work & Productivity</span>
+              </div>
+              <div class="theme-banner-actions">
+                <button class="btn btn-ghost btn-xs hidden" id="reshuffleSrsBtn" title="Trộn ngẫu nhiên lại bộ câu từ SRS mới ngay">🔀 Trộn đề mới</button>
+                <button class="btn btn-ai btn-xs" id="heroAiGenBtn" title="Dùng Gemini AI tạo bộ bài học hoàn toàn mới cho hôm nay">✨ Tạo bài AI hôm nay</button>
+              </div>
+            </div>
+          </div>
+
+          <blockquote class="daily-quote">
+            <div class="quote-content">
+              <p class="quote-en serif-text" id="dailyQuoteEn">"Efficiency is doing things right; effectiveness is doing the right things."</p>
+              <footer class="quote-meta">
+                <span id="dailyQuoteAuthor">— Peter Drucker</span>
+                <span class="quote-dot">•</span>
+                <span id="dailyQuoteVi">Hiệu suất là làm mọi việc đúng cách...</span>
+              </footer>
+            </div>
+            <button class="speaker-btn speaker-btn-sm" id="speakQuoteBtn" title="Nghe câu trích dẫn" aria-label="Nghe câu trích dẫn hôm nay">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </blockquote>
+        </article>
+
+        <!-- Card 2: Daily Streak & XP -->
+        <article class="bento-card stats-card">
+          <div class="stat-block streak-block">
+            <div class="stat-icon flame-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2C12.5 2 18 6.5 18 12.2C18 15.9 15.3 19 11.7 19C8.2 19 6 16.4 6 13.3C6 10.6 7.7 8.4 9 7.2C8.7 8.8 9.4 10.1 10.4 10.6C9.9 8 11.2 4.6 12.5 2ZM11.8 17C13.7 17 15.1 15.5 15.1 13.5C15.1 12.1 14.3 10.8 13.3 9.9C13.4 11.2 12.6 12.4 11.4 12.9C11.9 11.9 11.4 10.8 10.6 10.3C9.5 11.1 8.8 12.3 8.8 13.6C8.8 15.5 10.1 17 11.8 17Z"/></svg>
+            </div>
+            <div>
+              <span class="stat-label">Daily Streak</span>
+              <div class="stat-value"><span id="streakCount">1</span> <small>ngày liên tiếp</small></div>
+            </div>
+          </div>
+
+          <div class="stat-divider"></div>
+
+          <div class="stat-block xp-block">
+            <div class="stat-icon xp-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            </div>
+            <div>
+              <span class="stat-label">Điểm kinh nghiệm</span>
+              <div class="stat-value"><span id="totalXpCount">0</span> <small>XP</small></div>
+              <span class="rank-pill" id="rankBadge">Cấp độ: B2.1</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: Today's Goal Progress (0% -> 100%) -->
+        <article class="bento-card progress-card">
+          <div class="progress-header">
+            <div>
+              <span class="stat-label">Mục tiêu hôm nay (15 phút)</span>
+              <div class="progress-big-pct"><span id="dailyProgressPct">0</span>%</div>
+            </div>
+            <div class="progress-ring-wrap" aria-hidden="true">
+              <svg class="progress-ring" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="26" />
+                <circle class="ring-fill" id="progressRingFill" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dailyProgressBar">
+            <div class="progress-bar-fill" id="dailyProgressFill" style="width: 0%;"></div>
+          </div>
+
+          <ul class="goal-checklist">
+            <li id="goalVocabItem">
+              <span class="goal-dot"></span>
+              <span>Từ vựng hôm nay</span>
+              <strong id="goalVocabCount">0/10</strong>
+            </li>
+            <li id="goalExprItem">
+              <span class="goal-dot"></span>
+              <span>Câu nói đã luyện</span>
+              <strong id="goalExprCount">0/10</strong>
+            </li>
+            <li id="goalGamesItem">
+              <span class="goal-dot"></span>
+              <span>Trò chơi phản xạ</span>
+              <strong id="goalGamesCount">0/2 lượt</strong>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <!-- Quick Mini-Games Bento Strip -->
+      <section class="section-block" aria-labelledby="quickGamesHeading">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title" id="quickGamesHeading">6 Trò chơi tương tác (2–3 phút/lượt)</h2>
+            <p class="section-desc">Mỗi trò chơi rèn một kỹ năng cốt lõi để bứt phá từ B2 lên C1 tự nhiên.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="openAllGamesBtn">Xem chi tiết Hub →</button>
+        </div>
+        <div class="games-bento-grid" id="dashboardGamesGrid">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </section>
+
+      <!-- Daily Digest: 10 Vocab + 10 Expressions -->
+      <section class="section-block" aria-labelledby="dailyDigestHeading">
+        <div class="digest-header-bar">
+          <div>
+            <h2 class="section-title" id="dailyDigestHeading">Học nhanh hôm nay (Daily Digest)</h2>
+            <p class="section-desc">Chạm vào thẻ để lật xem nghĩa & ví dụ. Bấm biểu tượng ngôi sao để lưu nhanh vào Sổ tay cá nhân.</p>
+          </div>
+          <div class="digest-tabs" role="tablist" aria-label="Chuyển đổi mục học hôm nay">
+            <button class="digest-tab active" role="tab" aria-selected="true" data-digest="vocab" id="tabVocabBtn">
+              10 Từ vựng B2–C1 <span class="tab-pill-count" id="vocabMasteredPill">0/10</span>
+            </button>
+            <button class="digest-tab" role="tab" aria-selected="false" data-digest="expressions" id="tabExpressionsBtn">
+              10 Câu nói hay dùng <span class="tab-pill-count" id="exprMasteredPill">0/10</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel A: 10 Vocab Flashcards -->
+        <div id="digest-vocab-panel" class="digest-panel active">
+          <div class="panel-toolbar">
+            <div class="filter-pills">
+              <button class="filter-pill active" data-vfilter="all">Tất cả (10)</button>
+              <button class="filter-pill" data-vfilter="unmastered">Chưa thuộc</button>
+              <button class="filter-pill" data-vfilter="mastered">Đã thuộc</button>
+            </div>
+            <div class="toolbar-actions">
+              <button class="btn btn-soft btn-sm" id="flipAllVocabBtn">Lật tất cả thẻ</button>
+              <button class="btn btn-primary btn-sm" id="practiceTodayClozeBtn">Luyện Điền từ ngay →</button>
+            </div>
+          </div>
+          <div class="flashcard-grid" id="vocabFlashcardGrid">
+            <!-- 10 3D Flip Flashcards rendered by app.js -->
+          </div>
+        </div>
+
+        <!-- Panel B: 10 Daily Expressions -->
+        <div id="digest-expressions-panel" class="digest-panel">
+          <div class="panel-toolbar">
+            <div class="filter-pills">
+              <button class="filter-pill active" data-efilter="all">Tất cả (10)</button>
+              <button class="filter-pill" data-efilter="Idiom">Idiom</button>
+              <button class="filter-pill" data-efilter="Phrasal Verb">Phrasal Verb</button>
+              <button class="filter-pill" data-efilter="Expression">Expression</button>
+            </div>
+            <div class="toolbar-actions">
+              <button class="btn btn-primary btn-sm" id="practiceTodayScrambleBtn">Luyện Sắp xếp câu →</button>
+            </div>
+          </div>
+          <div class="expressions-grid" id="expressionsGrid">
+            <!-- 10 Daily Expression cards rendered by app.js -->
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: MINI-GAMES HUB & ACTIVE GAME STAGE                          -->
+    <!-- =================================================================== -->
+    <section id="view-games" class="view-section" aria-label="Trung tâm 6 trò chơi tương tác">
+      <!-- Hub Directory (hidden while a game is open) -->
+      <div id="games-hub-directory">
+        <div class="section-header">
+          <div>
+            <h1 class="page-title">Trung tâm 6 Trò chơi B2 → C1</h1>
+            <p class="section-desc">Bộ câu hỏi đang đồng bộ với <strong id="hubCurrentDayText">Ngày 1</strong>. Chơi 2–3 phút mỗi trò để tích điểm XP và lưu câu mẫu vào Sổ tay.</p>
+          </div>
+          <button class="btn btn-soft btn-sm" id="hubChangeDayBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Đổi bộ ngày</span>
+          </button>
+        </div>
+
+        <div class="games-hub-grid" id="gamesHubGrid">
+          <!-- 6 detailed Bento game cards rendered by app.js -->
+        </div>
+      </div>
+
+      <!-- Active Game Stage -->
+      <div id="game-stage" class="game-stage hidden" aria-live="polite">
+        <div class="game-stage-header" id="gameStageHeader">
+          <button class="btn btn-ghost btn-sm" id="exitGameBtn">← Quay lại</button>
+          <div class="game-stage-title-wrap">
+            <span class="game-stage-badge" id="gameStageBadge">Mini-Game</span>
+            <h2 class="game-stage-title" id="gameStageTitle">Tên trò chơi</h2>
+          </div>
+          <div class="game-stage-meta">
+            <span class="meta-pill" id="gameProgressPill">1 / 6</span>
+            <span class="meta-pill xp-pill" id="gameXpPill">+0 XP</span>
+            <span class="meta-pill timer-pill hidden" id="gameTimerPill">01:00</span>
+          </div>
+        </div>
+
+        <div class="game-progress-strip">
+          <div class="game-progress-fill" id="gameStageProgressFill" style="width: 0%;"></div>
+        </div>
+
+        <div class="game-stage-body" id="gameStageBody">
+          <!-- Active mini-game content rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: MY SAVED VAULT (SỔ TAY LƯU TRỮ CÁ NHÂN)                     -->
+    <!-- =================================================================== -->
+    <section id="view-vault" class="view-section" aria-label="Sổ tay lưu trữ cá nhân">
+      <div class="bento-card vault-hero-card">
+        <div class="vault-hero-top">
+          <div>
+            <span class="vault-eyebrow">My Saved Vault</span>
+            <h1 class="page-title">Sổ tay của tôi</h1>
+            <p class="section-desc">Lưu giữ mọi từ vựng, câu nói và idiom đắt giá bạn muốn biến thành vốn tiếng Anh chủ động.</p>
+          </div>
+          <div class="vault-backup-actions">
+            <button class="btn btn-ghost btn-xs" id="exportVaultBtn" title="Sao lưu toàn bộ Sổ tay ra file JSON">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Xuất JSON</span>
+            </button>
+            <button class="btn btn-ghost btn-xs" id="importVaultBtn" title="Nhập dữ liệu Sổ tay từ file JSON">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Nhập JSON</span>
+            </button>
+            <input type="file" id="importVaultFile" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="vault-hero-bottom">
+          <div class="vault-stats-row">
+            <div class="vault-mini-stat">
+              <strong id="vaultTotalCount">0</strong>
+              <span>Tổng đã lưu</span>
+            </div>
+            <div class="vault-mini-stat">
+              <strong id="vaultUnmasteredCount">0</strong>
+              <span>Cần ôn tập</span>
+            </div>
+            <div class="vault-mini-stat">
+              <strong id="vaultMasteredCount">0</strong>
+              <span>Đã thuộc</span>
+            </div>
+          </div>
+
+          <div class="vault-primary-actions">
+            <button class="btn btn-amber" id="startVaultReviewBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Ôn tập nhanh (Flashcard)</span>
+            </button>
+            <button class="btn btn-primary" id="openAddVaultModalBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Thêm từ/câu mới</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="vault-controls-bar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="vaultSearchInput" placeholder="Tìm nhanh theo tiếng Anh, nghĩa tiếng Việt hoặc ví dụ..." autocomplete="off" />
+        </div>
+        <div class="filter-pills" id="vaultFilterPills">
+          <button class="filter-pill active" data-vault-filter="all">Tất cả</button>
+          <button class="filter-pill" data-vault-filter="Từ vựng">Từ vựng</button>
+          <button class="filter-pill" data-vault-filter="Câu nói">Câu nói</button>
+          <button class="filter-pill" data-vault-filter="Idiom">Idiom</button>
+          <button class="filter-pill" data-vault-filter="unmastered">Chưa thuộc</button>
+          <button class="filter-pill" data-vault-filter="mastered">Đã thuộc</button>
+        </div>
+      </div>
+
+      <!-- Vault Cards Grid -->
+      <div class="vault-grid" id="vaultListGrid">
+        <!-- Saved items rendered by app.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+    <button class="mobile-nav-item active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Hôm nay</span>
+    </button>
+    <button class="mobile-nav-item" data-view="games">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>
+      <span>6 Trò chơi</span>
+    </button>
+    <button class="mobile-nav-item" data-view="vault">
+      <div class="mobile-icon-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span class="nav-badge" id="mobileVaultCount">0</span>
+      </div>
+      <span>Sổ tay</span>
+    </button>
+  </nav>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 1: ADD / EDIT VAULT ITEM                                      -->
+  <!-- =================================================================== -->
+  <div id="vaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vaultModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="vaultModalTitle">Thêm từ / câu mới vào Sổ tay</h2>
+        <button class="icon-btn" id="closeVaultModalBtn" aria-label="Đóng hộp thoại">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="vaultForm" class="modal-form">
+        <input type="hidden" id="vaultEditId" value="" />
+
+        <div class="form-group">
+          <label for="vaultEnglishInput">Tiếng Anh <span class="req">*</span></label>
+          <textarea id="vaultEnglishInput" rows="2" required placeholder="Ví dụ: play devil's advocate, articulate, hoặc cả câu hay bạn vừa bắt gặp..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Phân loại <span class="req">*</span></label>
+          <div class="category-selector" role="radiogroup" aria-label="Chọn phân loại mục lưu">
+            <label class="cat-radio">
+              <input type="radio" name="vaultCategory" value="Từ vựng" checked />
+              <span>Từ vựng</span>
+            </label>
+            <label class="cat-radio">
+              <input type="radio" name="vaultCategory" value="Câu nói" />
+              <span>Câu nói</span>
+            </label>
+            <label class="cat-radio">
+              <input type="radio" name="vaultCategory" value="Idiom" />
+              <span>Idiom</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="vaultMeaningInput">Nghĩa tiếng Việt / Ghi chú ngữ cảnh <span class="opt">(không bắt buộc)</span></label>
+          <input type="text" id="vaultMeaningInput" placeholder="Ví dụ: Đóng vai người phản biện lịch sự trong cuộc họp..." />
+        </div>
+
+        <div class="form-group">
+          <label for="vaultExampleInput">Ví dụ đi kèm <span class="opt">(không bắt buộc)</span></label>
+          <textarea id="vaultExampleInput" rows="2" placeholder="Ví dụ: Just to play devil's advocate, what if our assumptions are wrong?"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelVaultModalBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="saveVaultSubmitBtn">Lưu vào Sổ tay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 2: VAULT QUICK REVIEW MODE (2-MIN FLASHCARD DECK)             -->
+  <!-- =================================================================== -->
+  <div id="reviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div>
+          <span class="vault-eyebrow">Review Mode · 2 phút</span>
+          <h2 id="reviewModalTitle">Ôn tập nhanh Sổ tay</h2>
+        </div>
+        <div class="review-header-right">
+          <span class="meta-pill" id="reviewCounterPill">1 / 5</span>
+          <span class="meta-pill timer-pill" id="reviewTimerPill">02:00</span>
+          <button class="icon-btn" id="closeReviewModalBtn" aria-label="Đóng chế độ ôn tập">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="review-stage" id="reviewStage">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 3: 30+ DAY PACK SWITCHER, AI PACKS & SRS MODE                 -->
+  <!-- =================================================================== -->
+  <div id="dayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div>
+          <span class="vault-eyebrow">Học lâu dài · 30 ngày chuẩn + Bài AI + Ôn SRS</span>
+          <h2 id="dayModalTitle">Chọn bộ bài học</h2>
+        </div>
+        <button class="icon-btn" id="closeDayModalBtn" aria-label="Đóng chọn ngày">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" data-day-tab="builtin" id="dayTabBuiltin">Kho 30 ngày (300 từ)</button>
+        <button type="button" class="modal-tab" data-day-tab="custom" id="dayTabCustom">✨ Bài AI / Đã nhập (<span id="customDaysTabCount">0</span>)</button>
+        <button type="button" class="modal-tab" data-day-tab="srs" id="dayTabSrs">🧠 Trộn ôn SRS</button>
+      </div>
+
+      <div id="daySearchWrap" class="search-input-wrap" style="margin-bottom:12px;">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="daySearchInput" placeholder="Tìm nhanh theo số ngày hoặc chủ đề (ví dụ: AI, Lãnh đạo, Du lịch, IELTS)..." autocomplete="off" />
+      </div>
+
+      <div class="day-list day-list-scroll" id="dayPickerList">
+        <!-- Populated by app.js -->
+      </div>
+
+      <div class="modal-footer modal-footer-spread">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-xs" id="importDayPackBtn" title="Nhập thêm bộ ngày học từ file JSON">📥 Nhập gói ngày (.json)</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="exportCustomDaysBtn" title="Xuất toàn bộ các ngày AI đã tạo ra file JSON">📤 Xuất bài AI (.json)</button>
+          <input type="file" id="importDayPackFile" accept="application/json,.json" class="hidden" />
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" id="resetTodayAutoBtn">Về bộ tự động hôm nay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 4: GEMINI AI DAILY PACK GENERATOR (BYOK — CLIENT-SIDE ONLY)   -->
+  <!-- =================================================================== -->
+  <div id="aiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div>
+          <span class="vault-eyebrow" style="color:var(--g6);">✨ Infinite Daily Learning · Gemini AI</span>
+          <h2 id="aiModalTitle">Tạo bộ bài học mới cho hôm nay bằng AI</h2>
+        </div>
+        <button class="icon-btn" id="closeAiModalBtn" aria-label="Đóng AI Studio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- API Key Setup Card -->
+      <div class="ai-key-box">
+        <div class="ai-key-header">
+          <div>
+            <strong>1. Kết nối Gemini API Key cá nhân (Miễn phí)</strong>
+            <p class="ai-helper-text">
+              Key chỉ lưu cục bộ trong trình duyệt (<code>localStorage</code>), không đẩy lên GitHub. Lấy key miễn phí tại
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio ↗</a>.
+            </p>
+          </div>
+          <span class="ai-key-status" id="aiKeyStatusPill">Chưa cài Key</span>
+        </div>
+
+        <div class="ai-key-row">
+          <div class="ai-key-input-wrap">
+            <input type="password" id="geminiKeyInput" placeholder="Dán Gemini API Key (AIza...)..." autocomplete="off" />
+            <button type="button" class="key-eye-btn" id="toggleKeyVisibilityBtn" title="Hiện/Ẩn API Key" aria-label="Hiện hoặc ẩn API Key">👁</button>
+          </div>
+          <select id="geminiModelSelect" class="ai-model-select" title="Chọn model Gemini">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Khuyên dùng)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Siêu nhanh)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (Dự phòng)</option>
+          </select>
+          <button type="button" class="btn btn-soft btn-sm" id="saveGeminiKeyBtn">Lưu Key</button>
+        </div>
+      </div>
+
+      <!-- Topic Selection & Generation -->
+      <div class="ai-gen-section">
+        <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">2. Chọn hoặc nhập chủ đề bạn muốn học hôm nay (B2 → C1)</strong>
+
+        <div class="ai-topic-chips" id="aiTopicChips">
+          <button type="button" class="filter-pill active" data-ai-topic="Chủ đề ngẫu nhiên thú vị trình độ B2 lên C1">🎲 Ngẫu nhiên thú vị</button>
+          <button type="button" class="filter-pill" data-ai-topic="IELTS Speaking & Writing Band 7.5–8.5">🎓 IELTS Band 8.0</button>
+          <button type="button" class="filter-pill" data-ai-topic="Họp hành, Email & Giao tiếp Công sở Quốc tế">💼 Công sở quốc tế</button>
+          <button type="button" class="filter-pill" data-ai-topic="Công nghệ, Phần mềm, AI & Sản phẩm số">💻 Công nghệ & IT</button>
+          <button type="button" class="filter-pill" data-ai-topic="Kinh doanh, Marketing & Đàm phán với khách hàng">📈 Kinh doanh & Sales</button>
+          <button type="button" class="filter-pill" data-ai-topic="Tâm lý học, Giao tiếp đời sống & Thói quen">🧠 Tâm lý & Đời sống</button>
+          <button type="button" class="filter-pill" data-ai-topic="Du lịch, Ẩm thực & Khám phá Văn hóa thế giới">🌍 Du lịch & Văn hóa</button>
+          <button type="button" class="filter-pill" data-ai-topic="Tài chính cá nhân, Đầu tư & Kinh tế vĩ mô">💰 Tài chính & Đầu tư</button>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label for="aiCustomTopicInput">Hoặc tự gõ chủ đề cụ thể bạn muốn <span class="opt">(ví dụ: Phỏng vấn Frontend, Y tế, Bóng đá, Điện ảnh...)</span></label>
+          <input type="text" id="aiCustomTopicInput" placeholder="Để trống nếu dùng chủ đề đã chọn ở trên..." autocomplete="off" />
+        </div>
+
+        <label class="ai-checkbox-row">
+          <input type="checkbox" id="aiAvoidDuplicatesChk" checked />
+          <span>Tự động tránh trùng với các từ vựng đã học trong kho 30 ngày & Sổ tay của bạn</span>
+        </label>
+
+        <div id="aiErrorBox" class="browser-warning-banner hidden" style="margin-top:12px; margin-bottom:0;" role="alert"></div>
+
+        <div id="aiLoadingBox" class="ai-loading-box hidden">
+          <span class="ai-spinner" aria-hidden="true"></span>
+          <div>
+            <strong id="aiLoadingTitle">Đang tạo trọn bộ bài học B2 → C1 mới bằng Gemini AI...</strong>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Sinh đồng bộ 10 từ vựng + IPA + 10 câu nói + đủ 6 mini-games (thường mất 8–15 giây).</p>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top:16px;">
+          <button type="button" class="btn btn-ghost" id="cancelAiModalBtn">Đóng</button>
+          <button type="button" class="btn btn-ai" id="generateAiDayBtn">✨ Tạo trọn bộ bài học mới ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
